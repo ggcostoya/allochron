@@ -1,0 +1,126 @@
+---
+title: "Hypothetical simulation results"
+knitr:
+    opts_chunk:
+        python.reticulate: false
+---
+
+```{python}
+#| code-fold: true
+#| code-summary: "Setup"
+
+# load libraries
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import math
+import random
+
+# import custom functions
+from python.simulation_functions import (
+    generate_initial_population,
+    simulate_temperature,
+    simulate_diapause,
+    simulate_growth,
+    simulate_reproduction,
+    allochron_simulation
+)
+
+```
+
+## Description
+
+In this notebook we present the code to run simulations in batch and the results of a set of simulations exploring the allochronic sympatry dynamics of a hypotetical species. 
+
+## Running simulations in batch
+
+To run simulations in batch we will use the ` allochron_simulation` function, which takes as input a set of parameters and runs a single simulation. We will run this function multiple times with different parameter values to explore the dynamics of allochronic sympatry under different conditions.
+
+```{python running test simulation}
+#| code-fold: true
+#| eval: false
+
+# Note: This code chunk is not run to avoid long computation times.
+
+# define range of values for macro and micro noise
+macro_noise_values = [0.5, 1, 1.5, 2]
+micro_noise_values = [0.5, 1, 1.5, 2]
+
+# define number of simulation replicates for each combination
+n_replicates = 2
+
+# define empty df to store simulation results
+simulation_results = pd.DataFrame(columns=['replicate', 'macro_noise', 'micro_noise', 'year', 'genotype_reproducers','size_reproducers', 'population_size'])
+
+# loop through all combinations of macro and micro noise values and run simulations
+for macro_noise in macro_noise_values:
+    for micro_noise in micro_noise_values:
+        for replicate in range(n_replicates):
+
+            # print message to track progress
+            print(f"Running simulation with macro noise = {macro_noise} and micro noise = {micro_noise}")
+
+            # run simulation i
+            sim_i = allochron_simulation(
+                n_years = 50,
+                n_ind = 500,
+                size_mean = 5,
+                size_sd = 1,
+                n_timesteps = 52,
+                min_temp = -10,
+                max_temp = 20,
+                timestep_min_temp = 2,
+                macro_noise = macro_noise,
+                micro_noise = micro_noise,
+                tmin = -6,
+                tlike = 0.6,
+                tmax = 31,
+                ctmin = 2,
+                topt = 30,
+                ctmax = 37,
+                size_threshold = 5,
+                K = 200,
+                fecundity = 20,
+                mu = 0.001,
+                mu_sd = 0.01
+            )
+
+        # bind simulation results to df
+        sim_i['macro_noise'] = macro_noise
+        sim_i['micro_noise'] = micro_noise
+        sim_i['replicate'] = replicate
+        simulation_results = pd.concat([simulation_results, sim_i], ignore_index=True)
+
+# filter simulation results to get only the last 10 years of the simulation
+last_10_years = simulation_results['year'].max() - 10
+simulation_results_last_10_years = simulation_results[simulation_results['year'] > last_10_years]
+
+# get average genotype differences between reproducers of even and odd years in the last 10 years of the simulation for every simulation run
+avg_genotype_diff = simulation_results_last_10_years.groupby(['macro_noise', 'micro_noise', 'replicate']).apply(
+    lambda x: abs(x[x['year'] % 2 == 0]['genotype_reproducers'].mean() - x[x['year'] % 2 == 1]['genotype_reproducers'].mean())
+).reset_index(name='avg_genotype_diff')
+
+# save avg_genotype_diff to csv
+avg_genotype_diff.to_csv('avg_genotype_diff.csv')
+
+```
+
+```{r}
+#| code-fold: true
+#| message: false
+#| warning: false
+
+# load libraries
+library(tidyverse)
+
+# load simulation results
+avg_genotype_diff <- read_csv("avg_genotype_diff.csv")
+
+# plot
+avg_genotype_diff |>
+  ggplot(aes(x = as.factor(micro_noise), y = avg_genotype_diff, color = as.factor(macro_noise))) +
+  geom_jitter(width = 0.2, height = 0, alpha = 0.7) +
+  stat_summary(geom = "line", fun = "mean", aes(group = as.factor(macro_noise))) 
+
+```
+

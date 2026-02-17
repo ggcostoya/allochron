@@ -1,0 +1,54 @@
+---
+title: "Simulation structure"
+---
+```{python}
+#| code-fold: true
+
+# load libraries
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import math
+import random
+
+# import custom functions
+from python.simulation_functions import (
+    generate_initial_population,
+    simulate_temperature,
+    simulate_diapause,
+    simulate_growth,
+    simulate_reproduction,
+    allochron_simulation
+)
+```
+
+
+## Outline and goals
+
+The goal of this document is to outline the structure of the simulations aimed at understanding why does allochronic sympatry occur. 
+
+## Generating an initial population
+
+We use the function `generate_initial_population` to create an initial population of individuals. Each individual is characterized by:
+
+- `genotype`: A number we assume is a perfect representation of the genotype of that individual. 
+- `size`: The size of an individual, which is sampled from a normal distribution
+with a given mean and a given standard deviation.
+- `age`: Which is initialized to 0 for all individuals.
+
+```{python}
+# source function from simulation_functions.py script
+from python.simulation_functions import generate_initial_population
+
+# generate initial population as an example
+test_population = generate_initial_population(
+    n_ind = 100, # number of individuals
+    size_mean = 5, # mean size
+    size_sd = 1, # standard deviation of size
+)
+
+# print first 5 generated individuals
+print("Genotypes", test_population[0][:5])
+print("Sizes", test_population[1][:5])
+print("Ages", test_population[2][:5])
+```

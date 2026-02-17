@@ -1,0 +1,28 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: ""
+  sidebar:
+    contents:
+      - href: index.qmd
+        text: README
+      - href: 02_simulation_structure.qmd
+        text: Simulation Structure
+      - href: 03_hypo_simulation_results.qmd
+        text: Hypothetical Simulation Results
+      - href: 04_space_simulation_results.qmd
+        text: Spatially-explicit Simulation Results
+
+format:
+  html:
+    theme: cosmo
+    fontsize: 1.2 rem
+    css: styles.css
+    toc: true
+    toc-depth: 4
+    toc-expand: true
+    grid:
+      body-width: 1000px
+      sidebar-width: 300px

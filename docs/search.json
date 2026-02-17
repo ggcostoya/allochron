@@ -1,0 +1,82 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "allochron",
+    "section": "",
+    "text": "Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see https://quarto.org.",
+    "crumbs": [
+      "README"
+    ]
+  },
+  {
+    "objectID": "index.html#quarto",
+    "href": "index.html#quarto",
+    "title": "allochron",
+    "section": "",
+    "text": "Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see https://quarto.org.",
+    "crumbs": [
+      "README"
+    ]
+  },
+  {
+    "objectID": "02_simulation_structure.html",
+    "href": "02_simulation_structure.html",
+    "title": "Simulation structure",
+    "section": "",
+    "text": "Code\n# load libraries\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport math\nimport random\n\n# import custom functions\nfrom python.simulation_functions import (\n    generate_initial_population,\n    simulate_temperature,\n    simulate_diapause,\n    simulate_growth,\n    simulate_reproduction,\n    allochron_simulation\n)",
+    "crumbs": [
+      "Simulation Structure"
+    ]
+  },
+  {
+    "objectID": "02_simulation_structure.html#outline-and-goals",
+    "href": "02_simulation_structure.html#outline-and-goals",
+    "title": "Simulation structure",
+    "section": "Outline and goals",
+    "text": "Outline and goals\nThe goal of this document is to outline the structure of the simulations aimed at understanding why does allochronic sympatry occur.",
+    "crumbs": [
+      "Simulation Structure"
+    ]
+  },
+  {
+    "objectID": "02_simulation_structure.html#generating-an-initial-population",
+    "href": "02_simulation_structure.html#generating-an-initial-population",
+    "title": "Simulation structure",
+    "section": "Generating an initial population",
+    "text": "Generating an initial population\nWe use the function generate_initial_population to create an initial population of individuals. Each individual is characterized by:\n\ngenotype: A number we assume is a perfect representation of the genotype of that individual.\nsize: The size of an individual, which is sampled from a normal distribution with a given mean and a given standard deviation.\nage: Which is initialized to 0 for all individuals.\n\n\n# source function from simulation_functions.py script\nfrom python.simulation_functions import generate_initial_population\n\n# generate initial population as an example\ntest_population = generate_initial_population(\n    n_ind = 100, # number of individuals\n    size_mean = 5, # mean size\n    size_sd = 1, # standard deviation of size\n)\n\n# print first 5 generated individuals\nprint(\"Genotypes\", test_population[0][:5])\nprint(\"Sizes\", test_population[1][:5])\nprint(\"Ages\", test_population[2][:5])\n\nGenotypes [-0.31603349 -1.33886192  0.17639859 -0.1976954   0.48348728]\nSizes [5.00770453 5.63639401 6.25606526 6.04295184 6.19052968]\nAges [0. 0. 0. 0. 0.]",
+    "crumbs": [
+      "Simulation Structure"
+    ]
+  },
+  {
+    "objectID": "03_hypo_simulation_results.html",
+    "href": "03_hypo_simulation_results.html",
+    "title": "Hypothetical simulation results",
+    "section": "",
+    "text": "Setup\n# load libraries\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport math\nimport random\n\n# import custom functions\nfrom python.simulation_functions import (\n    generate_initial_population,\n    simulate_temperature,\n    simulate_diapause,\n    simulate_growth,\n    simulate_reproduction,\n    allochron_simulation\n)",
+    "crumbs": [
+      "Hypothetical Simulation Results"
+    ]
+  },
+  {
+    "objectID": "03_hypo_simulation_results.html#description",
+    "href": "03_hypo_simulation_results.html#description",
+    "title": "Hypothetical simulation results",
+    "section": "Description",
+    "text": "Description\nIn this notebook we present the code to run simulations in batch and the results of a set of simulations exploring the allochronic sympatry dynamics of a hypotetical species.",
+    "crumbs": [
+      "Hypothetical Simulation Results"
+    ]
+  },
+  {
+    "objectID": "03_hypo_simulation_results.html#running-simulations-in-batch",
+    "href": "03_hypo_simulation_results.html#running-simulations-in-batch",
+    "title": "Hypothetical simulation results",
+    "section": "Running simulations in batch",
+    "text": "Running simulations in batch\nTo run simulations in batch we will use the allochron_simulation function, which takes as input a set of parameters and runs a single simulation. We will run this function multiple times with different parameter values to explore the dynamics of allochronic sympatry under different conditions.\n\n\nCode\n# Note: This code chunk is not run to avoid long computation times.\n\n# define range of values for macro and micro noise\nmacro_noise_values = [0.5, 1, 1.5, 2]\nmicro_noise_values = [0.5, 1, 1.5, 2]\n\n# define number of simulation replicates for each combination\nn_replicates = 2\n\n# define empty df to store simulation results\nsimulation_results = pd.DataFrame(columns=['replicate', 'macro_noise', 'micro_noise', 'year', 'genotype_reproducers','size_reproducers', 'population_size'])\n\n# loop through all combinations of macro and micro noise values and run simulations\nfor macro_noise in macro_noise_values:\n    for micro_noise in micro_noise_values:\n        for replicate in range(n_replicates):\n\n            # print message to track progress\n            print(f\"Running simulation with macro noise = {macro_noise} and micro noise = {micro_noise}\")\n\n            # run simulation i\n            sim_i = allochron_simulation(\n                n_years = 50,\n                n_ind = 500,\n                size_mean = 5,\n                size_sd = 1,\n                n_timesteps = 52,\n                min_temp = -10,\n                max_temp = 20,\n                timestep_min_temp = 2,\n                macro_noise = macro_noise,\n                micro_noise = micro_noise,\n                tmin = -6,\n                tlike = 0.6,\n                tmax = 31,\n                ctmin = 2,\n                topt = 30,\n                ctmax = 37,\n                size_threshold = 5,\n                K = 200,\n                fecundity = 20,\n                mu = 0.001,\n                mu_sd = 0.01\n            )\n\n        # bind simulation results to df\n        sim_i['macro_noise'] = macro_noise\n        sim_i['micro_noise'] = micro_noise\n        sim_i['replicate'] = replicate\n        simulation_results = pd.concat([simulation_results, sim_i], ignore_index=True)\n\n# filter simulation results to get only the last 10 years of the simulation\nlast_10_years = simulation_results['year'].max() - 10\nsimulation_results_last_10_years = simulation_results[simulation_results['year'] &gt; last_10_years]\n\n# get average genotype differences between reproducers of even and odd years in the last 10 years of the simulation for every simulation run\navg_genotype_diff = simulation_results_last_10_years.groupby(['macro_noise', 'micro_noise', 'replicate']).apply(\n    lambda x: abs(x[x['year'] % 2 == 0]['genotype_reproducers'].mean() - x[x['year'] % 2 == 1]['genotype_reproducers'].mean())\n).reset_index(name='avg_genotype_diff')\n\n# save avg_genotype_diff to csv\navg_genotype_diff.to_csv('avg_genotype_diff.csv')\n\n\n\n\nCode\n# load libraries\nlibrary(tidyverse)\n\n# load simulation results\navg_genotype_diff &lt;- read_csv(\"avg_genotype_diff.csv\")\n\n# plot\navg_genotype_diff |&gt;\n  ggplot(aes(x = as.factor(micro_noise), y = avg_genotype_diff, color = as.factor(macro_noise))) +\n  geom_jitter(width = 0.2, height = 0, alpha = 0.7) +\n  stat_summary(geom = \"line\", fun = \"mean\", aes(group = as.factor(macro_noise)))",
+    "crumbs": [
+      "Hypothetical Simulation Results"
+    ]
+  }
+]
