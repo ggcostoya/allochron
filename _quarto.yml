@@ -1,28 +1,66 @@
+# =============================================================================
+# _quarto.yml: project-wide settings for the allochron website
+# Every .qmd inherits these options; a page can override them in its front matter.
+# =============================================================================
+
 project:
   type: website
-  output-dir: docs
+  title: "allochron"
+  output-dir: docs          # the rendered site is committed and served from docs/
+  render:
+    - "*.qmd"
+    - "!sandbox/"
+
+execute:
+  # Re-run a page's code only when its .qmd changes (results kept in _freeze/)
+  freeze: auto
+  warning: false
+  message: false
 
 website:
-  title: ""
-  sidebar:
-    contents:
+  site-url: "https://ggcostoya.github.io/allochron/"
+  announcement:
+    dismissable: false
+    position: above-navbar
+    content: "**Why does yearly allochronic sympatry arise? An individual-based simulation**"
+  page-footer:
+    left: "allochron · Simulation code and data"
+    right: "Built with [Quarto](https://quarto.org)"
+  navbar:
+    title: false
+    left:
       - href: index.qmd
-        text: README
-      - href: 02_simulation_structure.qmd
-        text: Simulation Structure
-      - href: 03_hypo_simulation_results.qmd
-        text: Hypothetical Simulation Results
-      - href: 04_space_simulation_results.qmd
-        text: Spatially-explicit Simulation Results
+        text: Start Here
+      - href: castle-peak.qmd
+        text: Castle Peak
+      - href: model-structure.qmd
+        text: Model Structure
+      - href: hypothetical-simulations.qmd
+        text: Hypothetical Simulations
+      - href: spatial-simulations.qmd
+        text: Spatial Simulations
+    right:
+      - icon: github
+        href: https://github.com/ggcostoya/allochron
+        aria-label: GitHub
 
 format:
   html:
-    theme: cosmo
-    fontsize: 1.2 rem
+    theme:
+      - cosmo
+      - theme.scss
     css: styles.css
     toc: true
-    toc-depth: 4
-    toc-expand: true
-    grid:
-      body-width: 1000px
-      sidebar-width: 300px
+    lightbox: true
+    smooth-scroll: true
+    fig-cap-location: bottom
+
+knitr:
+  opts_chunk:
+    dev: png
+    dpi: 350
+    # 6 in = 70% of the text column, so text is the same size in every plot
+    fig.width: 6
+    fig.height: 4
+    fig.align: center
+    out.width: "70%"

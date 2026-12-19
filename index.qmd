@@ -1,3 +1,72 @@
 ---
-title: "allochron"
+title: "Why does yearly allochronic sympatry arise?"
+toc: false
 ---
+
+## Overview
+
+This website contains the code and data for an individual-based simulation model of **yearly allochrony**: populations that live in the same place but breed in different years, and so become reproductively isolated in time.
+
+The project grew out of a study of the alpine butterfly *Oeneis chryxus ivallda* at Castle Peak, California ([Halsch et al. 2026, *Evolution*](https://doi.org/10.1093/evolut/qpag039)). That butterfly takes two years to develop. Across most of the Sierra Nevada it is abundant only in odd years, but at Castle Peak it is abundant every year. Butterflies from [odd]{.chip .odd} and [even]{.chip .even} years there turned out to be genetically distinct (G~ST~ ≈ 0.05, about the same differentiation as populations 26 km apart). The authors proposed genetic drift as the most parsimonious explanation, and suggested that sites with longer growing seasons, near range edges, may let off-year cohorts establish.
+
+Here we ask when an off-year cohort can arise from a single founding cohort, and whether the two cohorts then diverge through drift alone. Each individual carries a neutral multi-locus genome, so odd/even differentiation (Nei's G~ST~, as in the paper) can only come from temporal isolation. The key quantity is how often individuals **switch cohort** by developing in one or three years instead of two. We ask how the mean climate and the rules of development (how variable or canalised it is) set that rate.
+
+The analyses are organized as vignettes. In each vignette, code is folded by default (click "Show code" to expand a chunk). Simulations that take a long time to run are not evaluated on the website (`eval: false`). Their outputs are saved in the `data` folder, so every figure can be reproduced from the data included here.
+
+## Vignettes and analysis
+
+::: {.vignette-cards}
+
+::: {.vignette-card}
+[Background]{.vignette-step}
+[[Allochrony at Castle Peak](castle-peak.qmd)]{.vignette-title}
+[The empirical result behind the model: odd- and even-year *O. c. ivallda* at Castle Peak are differentiated populations. Also the questions this raises, which the simulations address.]{.vignette-desc}
+:::
+
+::: {.vignette-card}
+[Step 1]{.vignette-step}
+[[Model structure](model-structure.qmd)]{.vignette-title}
+[Every component of the individual-based model: founders, weather and microhabitat, diapause, growth, development rules, Mendelian inheritance of a neutral genome, selection between years, and how cohort switching and G~ST~ are measured.]{.vignette-desc}
+:::
+
+::: {.vignette-card}
+[Step 2]{.vignette-step}
+[[Hypothetical simulations](hypothetical-simulations.qmd)]{.vignette-title}
+[A control experiment that checks G~ST~ against a known switching rate. Then simulations of a hypothetical species across climates and development rules, starting from a single cohort: when does an off-year cohort establish, and how much does it diverge?]{.vignette-desc}
+:::
+
+::: {.vignette-card}
+[Step 3 · In progress]{.vignette-step}
+[[Spatial simulations](spatial-simulations.qmd)]{.vignette-title}
+[Spatially explicit simulations across a real climatic landscape, to ask where allochronic sympatry is expected.]{.vignette-desc}
+:::
+
+:::
+
+## Code and datasets
+
+The simulation model is the Python package in the `allochron` folder: `model.py` for the model, `params.py` for the default parameters, `metrics.py` for G~ST~ and the cohort summaries, and `batch.py` for running grids in parallel. Unit tests are in `tests`. Scripts that run simulations in batch are in the `scripts` folder. Figures are drawn in R with the shared theme in `R/plot-theme.R`. Every change to the model is listed in `CHANGELOG.md` (current version: 0.2).
+
+The following datasets are stored in the `data` folder:
+
+::: {.data-panel}
+
+- `validation_sims.csv.gz` / `validation_summary.csv`: control runs with a fixed, known cohort-switching rate (one row per run and year / one row per run). Written by `scripts/run-validation-sims.py`.
+
+- `hypothetical_sims.csv.gz`: raw output of the hypothetical simulations, one row per run and year: population size, breeders, offspring, switching rate, generation time, breeding week, breeder size, heterozygosity and rolling odd/even G~ST~. Written by `scripts/run-hypothetical-sims.py`.
+
+- `hypothetical_summary.csv`: one row per run, summarised over the last 50 of 500 years: G~ST~, switching rate, cohort balance, breeders per cohort, generation time, heterozygosity, extinction and the year the off-year cohort was established. Written by the same script.
+
+:::
+
+## Reproducing the analysis
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest tests                    # unit tests
+.venv/bin/python scripts/run-validation-sims.py     # about 1 min on 16 cores
+.venv/bin/python scripts/run-hypothetical-sims.py   # several minutes on 16 cores
+QUARTO_PYTHON=.venv/bin/python quarto render
+```
+
+The R pages need the `tidyverse` package.

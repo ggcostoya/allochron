@@ -1,0 +1,338 @@
+---
+title: "Hypothetical simulations"
+format:
+  html:
+    code-fold: true
+    code-tools: true
+    code-summary: "Show code"
+---
+
+```{r r-setup}
+#| code-summary: "R setup"
+
+# packages
+library(tidyverse)
+
+# scripts
+source("R/plot-theme.R")
+set_plot_theme()
+
+# options
+options(dplyr.summarise.inform = FALSE)
+
+# observed odd/even G_ST at Castle Peak (Halsch et al. 2026)
+gst_castle_peak <- 0.048
+gst_label <- expression("Odd/even" ~ G[ST])
+
+# development scenarios, in display order
+scenario_labels <- c(
+  baseline = "Baseline",
+  lifetime = "Lifetime microhabitat",
+  two_winters = "Two-winter minimum",
+  cutoff = "Late-season cut-off",
+  canalised = "All three (canalised)"
+)
+# Sierra Nevada colors: granite, glacier, meadow, manzanita, pine
+scenario_colors <- setNames(
+  unname(sierra[c("granite", "glacier", "meadow", "manzanita", "pine")]),
+  scenario_labels
+)
+```
+
+::: {.callout-note collapse="true"}
+## Model version 0.2
+
+These results use version 0.2 of the model ([Model structure](model-structure.qmd); `CHANGELOG.md`). Version 0.1 results, in which odd and even cohorts never diverged (G~ST~ ≈ 10^−4^), are summarised in the changelog.
+:::
+
+## Overview
+
+Here we ask:
+
+1. **Does the model's genetics behave as expected?** With a known rate of cohort switching, does odd/even G~ST~ match population-genetic theory?
+2. **When does an off-year cohort arise?** Starting from a single [odd]{.chip .odd}-year cohort, under which climates and development rules does an [even]{.chip .even}-year cohort become established?
+3. **How much do the cohorts diverge?** Which conditions produce differentiation like that observed at Castle Peak (G~ST~ ≈ 0.05)?
+
+All runs last 500 years (about 250 generations at a two-year cycle), and summaries use the last 50 years. @fig-chain shows how the pieces connect: climate and the development rules set how variable development time is, that sets the switching rate, and the switching rate decides both whether an off-year cohort can form and how far it can diverge.
+
+```{mermaid}
+%%| label: fig-chain
+%%| fig-cap: "The causal chain explored on this page. The two inputs we vary (left) act only through the distribution of generation times; the switching rate m is the bottleneck through which everything downstream passes."
+flowchart LR
+  C["<b>Climate</b><br/>climate_shift"] --> G["Growth in one<br/>full season"]
+  G --> D["Distribution of<br/>generation times g"]
+  R["<b>Development rules</b><br/>min_winters, cut-off,<br/>microhabitat"] --> D
+  D --> M["<b>Switching rate m</b><br/>share of breeders<br/>with odd g"]
+  M --> E["Does an off-year<br/>cohort establish?"]
+  M --> S["<b>Odd/even G<sub>ST</sub></b><br/>≈ 1 / (1 + 16 N m)"]
+  N["Breeders per<br/>cohort N"] --> S
+  classDef input fill:#f3ecd9,stroke:#c99a2e,color:#1f3a2e;
+  classDef key fill:#f6e3dc,stroke:#c8644a,color:#1f3a2e;
+  class C,R input;
+  class M key;
+```
+
+## How the runs are summarised {#how-the-runs-are-summarised}
+
+Each run produces one row per year ([Outputs](model-structure.qmd#outputs)). `summarise_run()` condenses the **last 50 years** of a run, i.e. 25 generations at a two-year cycle, into a few numbers. Writing $B_y$ for the number of breeders in year $y$ and $\mathcal Y$ for the last 50 years:
+
+- **Switching rate**, the breeder-weighted mean of the yearly switching rates, i.e. the share of all breeders in those years with an odd generation time:
+  $$
+  \bar m = \frac{\sum_{y \in \mathcal Y} B_y\, m_y}{\sum_{y \in \mathcal Y} B_y}.
+  $$
+- **Generation time**, the breeder-weighted mean years from birth to breeding, computed the same way.
+- **Breeders per cohort**, $\bar B_\text{odd}$ and $\bar B_\text{even}$, the mean number of breeders in odd and in even years.
+- **Cohort balance**, the size of the smaller cohort relative to the larger one:
+  $$
+  \text{balance} = \frac{\min(\bar B_\text{odd},\ \bar B_\text{even})}{\max(\bar B_\text{odd},\ \bar B_\text{even})}.
+  $$
+  It is 0 when only one cohort exists and 1 when the two are equally large.
+- **Establishment year**, the first year $y$ at which, over the 10 years up to $y$, the even-year cohort has at least 20% as many breeders as the odd-year one:
+  $$
+  \bar B_\text{even}(y-9, \dots, y) \ \ge\ 0.2\ \bar B_\text{odd}(y-9, \dots, y).
+  $$
+  Missing if it never happens.
+- **G~ST~**, the mean of the rolling odd/even G~ST~ ([how it is computed](model-structure.qmd#gst)) over the last 50 years. Each yearly value already pools the breeders of 20 years.
+
+::: {.callout-tip}
+## Reading the figures
+
+Several figures use **logarithmic axes** for the switching rate and G~ST~, because the interesting values span several orders of magnitude (from 10^−4^ to 1). On a log axis, each step between labelled gridlines is a factor of 10, and the island-model prediction $1/(1 + 16Nm)$ becomes an almost straight line with a slope of −1. The dashed line in the G~ST~ figures always marks Castle Peak (G~ST~ = 0.048).
+:::
+
+## Control: G~ST~ under a known switching rate
+
+In the control runs, development is "fixed". Every newborn breeds exactly two years after birth, except that with probability `fixed_switch_rate` it breeds after one or three years instead, switching cohort. Runs start from two founding broods (odd and even years), so both cohorts exist from the start. We use 9 switching rates × 5 replicates. The batch script is not evaluated on this page:
+
+:::: {.callout-note collapse="true" appearance="simple"}
+## Show the batch script (`scripts/run-validation-sims.py`)
+
+```{embed validation-script}
+#| file: scripts/run-validation-sims.py
+#| code-summary: "scripts/run-validation-sims.py"
+```
+::::
+
+```{r load-validation}
+#| code-summary: "Load control runs"
+validation <- read_csv("data/validation_summary.csv", show_col_types = FALSE) |>
+  mutate(
+    n_per_cohort = (breeders_odd + breeders_even) / 2,
+    # finite island model, two demes: F_ST = 1 / (1 + 16 N m)
+    expected = 1 / (1 + 16 * n_per_cohort * switch_rate)
+  )
+```
+
+```{r}
+#| label: fig-validation
+#| fig-cap: "Odd/even G~ST~ (mean over the last 50 years) against the realized switching rate in the control runs (points). The line is the island-model expectation 1 / (1 + 16 N m) for the observed number of breeders per cohort; the dashed line marks Castle Peak (G~ST~ = 0.048). Runs without switching are not shown (G~ST~ ≈ 0.6 and still rising)."
+validation |>
+  filter(switch_rate > 0) |>
+  arrange(switch_rate) |>
+  ggplot(aes(switch_rate, gst_mean)) +
+  geom_hline(yintercept = gst_castle_peak, linetype = "dashed", color = castle_peak_color) +
+  geom_line(aes(y = expected), color = "grey50") +
+  geom_point(color = accent_color, alpha = 0.8) +
+  scale_x_log10() +
+  scale_y_log10() +
+  labs(x = "Realized switching rate (m)", y = gst_label)
+```
+
+**Why this check matters.** The island model ([derived on the Model structure page](model-structure.qmd#island-model)) predicts how much two cohorts should differ for a given switching rate $m$ and number of breeders $N$. If the simulated G~ST~ did not follow it, differences between scenarios could come from a bug in the genetics rather than from biology.
+
+The genetics behave as expected (@fig-validation). Without switching, the two cohorts drift apart steadily (G~ST~ ≈ 0.6 after 500 years). As switching increases, G~ST~ falls along the island-model expectation: the slope is the same, and the level is within a factor of about 2. At low switching rates the simulated values sit above the line. This fits an effective population size smaller than the number of breeders, since breeders can mate more than once and reproductive success varies. Differentiation like Castle Peak's (G~ST~ ≈ 0.05) appears at a realized switching rate of about 1.5% with about 140 breeders per cohort. In other words, roughly 1 breeder in 70 develops in an odd number of years.
+
+## Climate × development rules, from a single cohort
+
+Every run starts from one founding brood born in year 1, so an even-year cohort can only arise from switchers. We vary the climate shift from −6 to 0 °C in 0.5 °C steps. At a 0 °C shift the default thermal parameters give a one-year life cycle, and at −4 °C about two years. We cross that with five development scenarios, each with 10 replicates (650 runs):
+
+- **Baseline**: microhabitat redrawn every year, breeding possible after one winter, no cut-off (the rules of version 0.1);
+- **Lifetime microhabitat**: microhabitat offset fixed for life;
+- **Two-winter minimum**: at least two winters before breeding;
+- **Late-season cut-off**: no breeding after week 30;
+- **All three (canalised)**.
+
+:::: {.callout-note collapse="true" appearance="simple"}
+## Show the batch script (`scripts/run-hypothetical-sims.py`)
+
+```{embed hypothetical-script}
+#| file: scripts/run-hypothetical-sims.py
+#| code-summary: "scripts/run-hypothetical-sims.py"
+```
+::::
+
+```{r load-hypothetical}
+#| code-summary: "Load hypothetical runs"
+runs <- read_csv("data/hypothetical_summary.csv", show_col_types = FALSE) |>
+  mutate(scenario = factor(scenario_labels[scenario], levels = scenario_labels))
+
+by_climate <- runs |>
+  group_by(scenario, climate_shift) |>
+  summarise(
+    generation_time = mean(generation_time, na.rm = TRUE),
+    switch_rate = mean(switch_rate, na.rm = TRUE),
+    established = mean(!is.na(establishment_year)),
+    cohort_balance = mean(cohort_balance, na.rm = TRUE),
+    gst = median(gst_mean, na.rm = TRUE),
+    gst_lo = quantile(gst_mean, 0.25, na.rm = TRUE),
+    gst_hi = quantile(gst_mean, 0.75, na.rm = TRUE)
+  ) |>
+  ungroup()
+
+# shared plot pieces
+scenario_scale <- scale_color_manual(values = scenario_colors, name = NULL)
+bottom_legend <- theme(legend.position = "bottom")
+```
+
+### Generation time and cohort switching
+
+```{r}
+#| label: fig-generation
+#| fig-cap: "Mean generation time over the last 50 years against the climate shift (means of 10 runs per scenario)."
+by_climate |>
+  ggplot(aes(climate_shift, generation_time, color = scenario)) +
+  geom_hline(yintercept = 2, linetype = "dashed", color = "grey70") +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scenario_scale +
+  labs(x = "Climate shift (°C)", y = "Generation time (years)") +
+  bottom_legend +
+  guides(color = guide_legend(nrow = 2))
+```
+
+```{r}
+#| label: fig-switching
+#| fig-cap: "Realized cohort-switching rate over the last 50 years against the climate shift (means of 10 runs per scenario; log scale, rates of 0 not shown)."
+by_climate |>
+  filter(switch_rate > 0) |>
+  ggplot(aes(climate_shift, switch_rate, color = scenario)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  scale_y_log10() +
+  scenario_scale +
+  labs(x = "Climate shift (°C)", y = "Switching rate (m)") +
+  bottom_legend +
+  guides(color = guide_legend(nrow = 2))
+```
+
+Climate sets the life cycle, and the development rules set how often individuals switch cohort (@fig-generation, @fig-switching). These are the full-model versions of the single-cohort illustration on the [Model structure](model-structure.qmd#where-switching-comes-from) page: switching happens whenever the spread of development times straddles an odd number of years.
+
+- Under the **baseline** rules (as in version 0.1), generation time falls smoothly from about 3 years at −6 °C to 1 year at 0 °C. Around half of the breeders switch cohort at every climate, so there are never two separate cohorts. A **lifetime microhabitat** or a **late-season cut-off** alone barely changes this.
+- A **two-winter minimum** changes the picture completely. A one-year life cycle becomes impossible, so in warm climates every individual breeds after exactly two years, and switching (now only by taking three years) falls from about 50% at −6 °C to below 1% at −2.5 °C and to 0 above −2 °C.
+- With **all three** mechanisms (canalised), the same happens, but the fall in switching is about 0.5 °C more gradual and extends to warmer climates. This is probably because a lifetime microhabitat keeps a few individuals permanently in cold microhabitats, where they take three years even in warm climates.
+
+### Establishment of the off-year cohort
+
+```{r}
+#| label: fig-establishment
+#| fig-cap: "Left: share of runs in which an even-year cohort became established (even-year breeders at least 20% of odd-year breeders over 10 years). Right: cohort balance over the last 50 years (breeders in the smaller cohort divided by breeders in the larger one; 1 = equal cohorts, 0 = a single cohort)."
+#| fig-width: 8.5
+#| fig-height: 3.6
+#| out-width: "100%"
+by_climate |>
+  select(scenario, climate_shift, `Runs with an established off-year cohort` = established,
+         `Cohort balance` = cohort_balance) |>
+  pivot_longer(-c(scenario, climate_shift)) |>
+  mutate(name = fct_inorder(name)) |>
+  ggplot(aes(climate_shift, value, color = scenario)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.2) +
+  facet_wrap(~name) +
+  scale_y_continuous(limits = c(0, 1)) +
+  scenario_scale +
+  labs(x = "Climate shift (°C)", y = NULL) +
+  theme_site(facets = TRUE) +
+  bottom_legend
+```
+
+Starting from a single odd-year cohort, an even-year cohort is established within the first 10 years whenever switching is common, but then the two cohorts are effectively one population (@fig-establishment). Where switching is rare, establishment takes longer: a median of 14–24 years at a −3.5 to −3 °C shift and 30–60 years at −2.5 to −2 °C, with the two-winter minimum or canalised rules. In warmer climates, establishment fails in most runs (two-winter minimum at −2 °C, canalised rules at −1.5 °C) or in every run, and the founding cohort remains alone. That is the typical Sierra Nevada pattern of a single "on-year" cohort. Once established, the off-year cohort grows to about the same size as the founding one (cohort balance 0.75–0.9), like the stable odd- and even-year populations at Castle Peak.
+
+### Odd/even differentiation
+
+```{r}
+#| label: fig-gst
+#| fig-cap: "Odd/even G~ST~ (mean over the last 50 years; median and interquartile range of 10 runs) against the climate shift, where both cohorts were present. The dashed line marks Castle Peak (G~ST~ = 0.048)."
+#| fig-width: 8.5
+#| fig-height: 4
+#| out-width: "100%"
+by_climate |>
+  filter(!is.na(gst), gst > 0) |>
+  ggplot(aes(climate_shift, gst, color = scenario)) +
+  geom_hline(yintercept = gst_castle_peak, linetype = "dashed", color = castle_peak_color) +
+  geom_linerange(aes(ymin = gst_lo, ymax = gst_hi), alpha = 0.5,
+                 position = position_dodge(width = 0.3)) +
+  geom_line(linewidth = 0.8, position = position_dodge(width = 0.3)) +
+  geom_point(size = 1.2, position = position_dodge(width = 0.3)) +
+  scale_y_log10() +
+  scenario_scale +
+  labs(x = "Climate shift (°C)", y = gst_label) +
+  bottom_legend
+```
+
+```{r}
+#| label: fig-gst-vs-m
+#| fig-cap: "Odd/even G~ST~ against the realized switching rate for every run in which both cohorts were present (points, colored by scenario), with the island-model expectation for 140 breeders per cohort (line). The dashed line marks Castle Peak."
+runs |>
+  filter(gst_mean > 0, switch_rate > 0, cohort_balance > 0) |>
+  ggplot(aes(switch_rate, gst_mean, color = scenario)) +
+  geom_hline(yintercept = gst_castle_peak, linetype = "dashed", color = castle_peak_color) +
+  geom_function(fun = \(m) 1 / (1 + 16 * 140 * m), color = "grey50") +
+  geom_point(alpha = 0.6, size = 1) +
+  scale_x_log10() +
+  scale_y_log10() +
+  scenario_scale +
+  labs(x = "Realized switching rate (m)", y = gst_label) +
+  bottom_legend +
+  guides(color = guide_legend(nrow = 2))
+```
+
+Odd/even differentiation follows directly from the switching rate (@fig-gst, @fig-gst-vs-m). Runs from all scenarios fall on the same relationship as the control runs. Under the baseline, lifetime and cut-off rules, G~ST~ stays around 10^−4^ at all climates. With a two-winter minimum, G~ST~ rises from 0.016 at a −3.5 °C shift to 0.07 at −3 °C and 0.4 at −2.5 °C. With canalised rules it reaches 0.04 at −3 °C and 0.12 at −2.5 °C. **Differentiation comparable to Castle Peak (G~ST~ ≈ 0.05) appears in a narrow band of climates** just colder than the point where switching stops. There a few percent of individuals need a third year, enough to found and maintain an off-year cohort, but few enough that the cohorts drift apart. At the warm edge of that band (canalised rules at −1.5 to −1 °C), G~ST~ values are high but noisy because the even-year cohort is tiny or only present in some runs.
+
+## Summary
+
+@fig-regimes summarises the three regimes that appear with an obligate two-winter minimum, from warm to cold climates.
+
+```{r}
+#| label: fig-regimes
+#| fig-cap: "Schematic of the three regimes (illustrative numbers, not simulation output). Bars are breeders per year, colored by the cohort in which each breeder was born: blue for the founding odd-year cohort, orange for the even-year cohort. Warm: everyone takes exactly two years, so the founding cohort stays alone. Intermediate: a few slow developers found an even-year cohort, and from then on only a thin stream of switchers (the other color within a bar) connects the two, so they drift apart. Cold: development takes two, three or four years, so a large share of each year's breeders were born in the other cohort and the two are one population."
+#| fig-width: 8.5
+#| fig-height: 3.2
+#| out-width: "100%"
+regimes <- tribble(
+  ~regime, ~parity, ~odd_born, ~even_born,
+  "Warm: single cohort", "odd", 100, 0,
+  "Warm: single cohort", "even", 0, 0,
+  "Intermediate: two diverging cohorts", "odd", 97, 3,
+  "Intermediate: two diverging cohorts", "even", 3, 85,
+  "Cold: one mixed population", "odd", 55, 45,
+  "Cold: one mixed population", "even", 45, 55
+) |>
+  mutate(regime = fct_inorder(regime))
+labels <- tibble(
+  regime = factor(levels(regimes$regime), levels(regimes$regime)),
+  label = c("m = 0\nno even-year cohort", "m ≈ 1–3%\nGST ≈ 0.01–0.4", "m ≈ 50%\nGST ≈ 0")
+)
+expand_grid(regimes, year = 1:8) |>
+  filter(year %% 2 == (parity == "odd")) |>
+  pivot_longer(c(odd_born, even_born), names_to = "born", values_to = "n") |>
+  mutate(born = factor(if_else(born == "odd_born", "odd", "even"), c("even", "odd"))) |>
+  ggplot(aes(year, n, fill = born)) +
+  geom_col(width = 0.8) +
+  geom_text(data = labels, aes(x = 4.5, y = 128, label = label), inherit.aes = FALSE,
+            size = 3.2, lineheight = 0.95, family = plot_font, color = deep_color) +
+  facet_wrap(~regime) +
+  scale_fill_manual(values = cohort_colors, labels = c(odd = "born in an odd year",
+                                                      even = "born in an even year"),
+                    breaks = c("odd", "even"), name = NULL) +
+  scale_x_continuous(breaks = 1:8) +
+  scale_y_continuous(limits = c(0, 145), breaks = NULL) +
+  labs(x = "Year", y = "Breeders") +
+  theme_site(facets = TRUE) +
+  theme(legend.position = "bottom", panel.grid.major.x = element_blank())
+```
+
+- With a neutral multi-locus genome, the model reproduces the expected relationship between cohort switching and differentiation. The odd/even G~ST~ at Castle Peak (0.048) corresponds to about 1–2% of breeders switching cohort per generation.
+- Cohort switching is the key quantity, and it depends mostly on whether development has a hard minimum. If individuals can finish in one year (baseline rules), they switch too often for cohorts to diverge at any climate. Fixing the microhabitat for life or adding a late-season cut-off is not enough on its own.
+- With an obligate two-winter minimum, the model shows three regimes along the climate axis. In **warm** climates, a single cohort persists because nobody switches. In an **intermediate** band, an off-year cohort is founded by the occasional three-year developer and then diverges (G~ST~ 0.01–0.4, Castle-Peak-like values near −3 °C). In **cold** climates, development takes three or more years with frequent switching, so the cohorts are panmictic.
+- In this model, off-year cohorts arise where some individuals *extend* development to three years, i.e. at the **colder** edge of the two-year regime. Halsch et al. (2026) suggested instead that the longer growing season at Castle Peak may help by letting some individuals *compress* development into one year. The model can't produce compression while a two-winter minimum is imposed. A rule that lets a small share of individuals skip a diapause in very favorable years would test that alternative.
+- Open next steps (see the [Background](castle-peak.qmd) questions): processes that favour a single cohort (Allee effects, competition between cohorts, two-year parasitoids), compression vs extension of development, and running the model across real Sierra Nevada climates ([Spatial simulations](spatial-simulations.qmd)).

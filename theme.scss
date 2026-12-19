@@ -1,0 +1,80 @@
+/*-- scss:defaults --*/
+
+// =============================================================================
+// theme.scss: Bootstrap variables, applied on top of the Bootswatch theme
+// (cosmo) named in _quarto.yml. Use this file for "global" design decisions:
+// colors, fonts, sizes. Component-level rules live in styles.css.
+//
+// To re-brand the site, change the palette here AND the --site-*
+// variables at the top of styles.css (and `sierra` in R/plot-theme.R).
+// =============================================================================
+
+// Palette inspired by the Sierra Nevada of North America:
+//   pine     #1f3a2e  lodgepole and red-fir forest (headings, banner)
+//   lake     #2c5f7c  deep alpine lakes (links, accent)
+//   glacier  #8fb8cf  sky and glacial meltwater
+//   granite  #8c8a84  exposed granite
+//   meadow   #c99a2e  late-summer meadow grass
+//   alpenglow #c8644a evening light on the peaks
+//   manzanita #8e3b2f red manzanita bark
+//   snow     #fbfaf6  paper
+
+// Ink and paper
+$body-bg:        #fbfaf6;
+$body-color:     #2a2d2b;
+$headings-color: #1f3a2e;
+$text-muted:     #6b6a64;
+
+$primary:   #2c5f7c;
+$secondary: #8c8a84;
+$success:   #3c6e4a;
+$info:      #2c5f7c;
+$warning:   #c99a2e;
+$danger:    #8e3b2f;
+
+$link-color:            #2c5f7c;
+$link-decoration:       none;
+$link-hover-decoration: underline;
+
+// Type: Source Serif 4 (loaded in styles.css) for text and headings
+$font-family-serif:      "Source Serif 4", "PT Serif", Georgia, "Times New Roman", serif;
+$font-family-base:       $font-family-serif;
+$headings-font-family:   $font-family-serif;
+$font-family-monospace:  "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+$font-size-root:       17px;
+$line-height-base:     1.6;
+$headings-font-weight: 600;
+$headings-line-height: 1.2;
+
+$border-color:  rgba(31, 58, 46, 0.14);
+$border-radius: 6px;
+
+$navbar-bg: rgba(251, 250, 246, 0.88);
+$navbar-fg: #1f3a2e;
+$navbar-hl: #2c5f7c;
+
+$code-color:    #8e3b2f;
+$code-block-bg: #f1f0ea;
+
+$toc-color: #6b6a64;
+
+// Callouts in the Sierra palette
+$callout-color-note:      #2c5f7c;
+$callout-color-tip:       #3c6e4a;
+$callout-color-warning:   #c99a2e;
+$callout-color-important: #c8644a;
+$callout-color-caution:   #8e3b2f;
+
+// Mermaid diagrams (conceptual figures)
+$mermaid-font-family:  unquote('"Source Serif 4", "PT Serif", Georgia, serif');
+$mermaid-bg-color:     #fbfaf6;
+$mermaid-fg-color:     #1f3a2e;
+$mermaid-node-bg-color: #eef3f1;
+$mermaid-node-fg-color: #1f3a2e;
+$mermaid-edge-color:   #2c5f7c;
+$mermaid-label-bg-color: #fbfaf6;
+$mermaid-label-fg-color: #2a2d2b;
+
+/*-- scss:rules --*/
+// Rules written in SCSS can go here; this template keeps them in styles.css.

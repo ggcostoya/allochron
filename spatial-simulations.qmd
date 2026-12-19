@@ -1,0 +1,19 @@
+---
+title: "Spatial simulations"
+---
+
+::: {.callout-warning}
+## In progress
+
+This vignette has not been built yet.
+:::
+
+## Planned analysis
+
+The [hypothetical simulations](hypothetical-simulations.qmd) show how mean climate and thermal noise shape life-cycle length and the formation of alternate-year cohorts. The next step is to run the same model across a real climatic landscape, such as the Sierra Nevada range of *Oeneis chryxus ivallda*, and ask:
+
+- which sites are expected to support a single (odd-year) cohort, both cohorts, or an annual life cycle;
+- whether sites with both cohorts fall at range edges or in warmer, longer-season places such as Castle Peak ([Background](castle-peak.qmd));
+- how much odd/even differentiation the model predicts at those sites, compared with the observed G~ST~ ≈ 0.05.
+
+Batch code will go in `scripts/run-spatial-sims.py`, and its outputs will be saved in `data/`.

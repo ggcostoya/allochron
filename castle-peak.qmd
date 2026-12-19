@@ -1,0 +1,76 @@
+---
+title: "Allochrony at Castle Peak"
+format:
+  html:
+    code-fold: true
+    code-summary: "Show code"
+---
+
+```{r r-setup}
+#| code-summary: "R setup"
+library(tidyverse)
+source("R/plot-theme.R")
+set_plot_theme()
+```
+
+## Overview
+
+This page summarizes the empirical result that motivated the model: Halsch, Nice, Bell, Fordyce, Forister, Garcia-Costoya, Shapiro & Grames (2026). *Allochronic isolation between sympatric populations of an alpine butterfly.* Evolution 80(5): 1102–1110. [doi:10.1093/evolut/qpag039](https://doi.org/10.1093/evolut/qpag039). The data and code for the G~ST~ analyses are on figshare: [doi:10.6084/m9.figshare.30758699](https://doi.org/10.6084/m9.figshare.30758699).
+
+## The system
+
+*Oeneis chryxus ivallda* is a satyrine butterfly of open, rocky alpine habitat in the Sierra Nevada, California. Its larvae feed on grasses and sedges and usually take **two years** to develop. As a result, most Sierra Nevada populations are abundant only in odd years, and even-year individuals are rare. Castle Peak, a site with over 50 years of continuous monitoring, is the exception: there the butterfly is abundant every year.
+
+@fig-pattern sketches the difference. A butterfly that always takes two years to develop splits into two non-overlapping lineages: one that flies in odd years and one that flies in even years. They share the same meadows but never meet as adults. At most sites only the odd-year lineage exists. At Castle Peak both do.
+
+```{r}
+#| label: fig-pattern
+#| fig-cap: "Schematic of adult abundance over eight years at a typical Sierra Nevada site (left) and at Castle Peak (right). Illustrative numbers, not data. With a two-year life cycle, adults flying in odd years (blue) descend from adults that flew two years earlier, and the same holds for even years (orange)."
+#| fig-width: 8.5
+#| fig-height: 2.8
+#| out-width: "100%"
+expand_grid(site = c("Typical Sierra site", "Castle Peak"), year = 1991:1998) |>
+  mutate(
+    site = fct_inorder(site),
+    cohort = if_else(year %% 2 == 1, "odd", "even"),
+    abundance = case_when(cohort == "odd" ~ 100, site == "Castle Peak" ~ 85, TRUE ~ 4)
+  ) |>
+  ggplot(aes(year, abundance, fill = cohort)) +
+  geom_col(width = 0.75) +
+  facet_wrap(~site) +
+  scale_fill_manual(values = cohort_colors, breaks = c("odd", "even"),
+                    labels = c("odd-year cohort", "even-year cohort"), name = NULL) +
+  scale_x_continuous(breaks = 1991:1998) +
+  scale_y_continuous(breaks = NULL) +
+  labs(x = NULL, y = "Adult abundance") +
+  theme_site(facets = TRUE) +
+  theme(legend.position = "bottom", panel.grid.major.x = element_blank())
+```
+
+## Key findings
+
+::: {.callout-note appearance="simple"}
+## What the genetic data showed (78 individuals, 21,673 SNPs, 1991–1995)
+
+- **Odd and even years are distinct populations.** PC1 of the genotype PCA (7% of the variation) separates butterflies collected in [odd]{.chip .odd} and [even]{.chip .even} years, and admixture models (k = 2–5) show the same split.
+- **Gene flow between them is rare but real.** Only 2 of 78 individuals showed hybrid ancestry: one F2 hybrid and one later-generation backcross.
+- **The even-year population is derived from the odd-year one.** In the phylogeny, the odd-year individuals are paraphyletic with respect to the even-year ones, consistent with a single founding event.
+- **Time works like distance.** G~ST~ between odd and even years was 0.048 (bootstrap 95% CI 0.044–0.057). Across sites, every 0.1 in G~ST~ corresponds to about 52 km, so the temporal split is equivalent to roughly **26 km** of geographic separation.
+- **The pattern is repeated elsewhere.** At the Sweetwater Mountains, the few even-year individuals were also differentiated from the odd-year cohort (G~ST~ ≈ 0.05).
+:::
+
+## Proposed explanations
+
+The two cohorts share the same site and, as far as is known, the same climate in odd and even years. The authors therefore argue that **genetic drift** under low gene flow is the most parsimonious explanation for the divergence. Parasitoids with 2-year cycles, or a selective sweep in one cohort, cannot be ruled out.
+
+Castle Peak is the northernmost and one of the lowest-elevation *O. c. ivallda* populations in the Sierra, so it has a comparatively **long growing season**. The authors suggest that off-year populations may arise more often at range edges like this. There, conditions that differ from the core range make development time more variable, so individuals switch between cohorts (finishing in 1 or 3 years instead of 2) more often.
+
+## Questions for the model
+
+These findings raise questions that are hard to answer with field data but easy to explore with a simulation:
+
+1. **When do alternate-year cohorts form?** How do the mean climate (season length and warmth) and its variability (macro- vs microclimatic noise) affect whether a population develops in one or two years, and whether both odd- and even-year cohorts persist?
+2. **Is drift enough?** If genotype is a neutral marker with no effect on development, do odd- and even-year cohorts diverge? If so, by how much, and under what rate of cohort switching?
+3. **Where should we expect it?** Across a real climatic landscape, which sites should have sympatric allochronic populations? Are they at range edges, as Castle Peak is?
+
+[Model structure](model-structure.qmd) describes how the model represents development, diapause and reproduction. [Hypothetical simulations](hypothetical-simulations.qmd) addresses questions 1 and 2, and [Spatial simulations](spatial-simulations.qmd) will address question 3.

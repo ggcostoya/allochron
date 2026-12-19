@@ -1,1 +1,26 @@
+# Quarto internals
 /.quarto/
+**/*.quarto_ipynb
+*_cache/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Private files (paper PDF, notes) and large or raw inputs
+/_private/
+/raw_data/
+
+# Scratch work and personal notes
+/sandbox/
+/_notes/
+
+# OS / editor clutter
+.DS_Store
+.Rproj.user/
+.Rhistory
+.RData
+
+# NOTE: _freeze/ and docs/ are deliberately NOT ignored: docs/ is the published
+# site and _freeze/ stores code results so pages re-render only when changed.
